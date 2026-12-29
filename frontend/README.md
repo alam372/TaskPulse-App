@@ -1,21 +1,21 @@
-# TaskPulse - Standalone React Frontend (`frontendTodo`)
+# TaskPulse - Standalone React Frontend (`frontend`)
 
-Industry-standard decoupled React + Vite frontend for the FastAPI TodoApp.
+Industry-standard decoupled React + Vite frontend for the FastAPI backend.
 
 ## 🚀 Architecture Setup
 
-- **Backend Location**: `../TodoApp` (FastAPI + PostgreSQL / SQLite + SQLAlchemy)
-- **Frontend Location**: `./frontendTodo` (React 18 + Vite + Lucide Icons)
+- **Backend Location**: `../backend` (FastAPI + PostgreSQL / SQLite + SQLAlchemy)
+- **Frontend Location**: `./frontend` (React 18 + Vite + Lucide Icons)
 
 ---
 
 ## 🛠️ How to Run
 
 ### Step 1: Start FastAPI Backend
-In your terminal, navigate to the `TodoApp` directory and run:
+In your terminal, navigate to the `backend` directory and run:
 
 ```bash
-cd c:/Users/firdo/Documents/fastapi/TodoApp
+cd c:/Users/firdo/Documents/fastapi/backend
 uvicorn main:app --reload --port 8000
 ```
 
@@ -23,10 +23,10 @@ uvicorn main:app --reload --port 8000
 - Interactive Docs: `http://localhost:8000/docs`
 
 ### Step 2: Start React Frontend
-In a separate terminal, navigate to `frontendTodo` and run:
+In a separate terminal, navigate to `frontend` and run:
 
 ```bash
-cd c:/Users/firdo/Documents/fastapi/frontendTodo
+cd c:/Users/firdo/Documents/fastapi/frontend
 npm install
 npm run dev
 ```

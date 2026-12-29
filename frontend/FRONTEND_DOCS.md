@@ -1,12 +1,12 @@
-# TaskPulse Frontend Documentation (`frontendTodo`)
+# TaskPulse Frontend Documentation (`frontend`)
 
-End-to-end technical documentation of the `frontendTodo` React application — from initial browser entry point through authentication, routing, CRUD workflows, error handling, and logout (exit point).
+End-to-end technical documentation of the `frontend` React application — from initial browser entry point through authentication, routing, CRUD workflows, error handling, and logout (exit point).
 
 ---
 
 ## 1. Overview & Tech Stack
 
-**TaskPulse** (`frontendTodo`) is a single-page application (SPA) built with React 18 and Vite that manages user-scoped todos against the FastAPI backend in [`../TodoApp`](../TodoApp).
+**TaskPulse** (`frontend`) is a single-page application (SPA) built with React 18 and Vite that manages user-scoped todos against the FastAPI backend in [`../backend`](../backend).
 
 | Layer | Technology | Version / Notes |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ End-to-end technical documentation of the `frontendTodo` React application — f
 ## 2. Repository Structure
 
 ```text
-frontendTodo/
+frontend/
 ├── index.html                  # HTML entry point; loads Outfit font & /src/main.jsx
 ├── package.json                # Dependencies and npm scripts (dev, build, preview)
 ├── package-lock.json           # Locked npm dependency tree
@@ -336,7 +336,7 @@ All requests include `credentials: 'include'`.
   - `npm run preview` — previews the production build locally.
 - **CORS & Proxy ([`vite.config.js`](vite.config.js)):**
   - `vite.config.js` configures a dev proxy for `/auth` and `/todos` pointing to `http://localhost:8000`.
-  - However, because `API_BASE_URL` in `src/services/api.js` is explicitly `'http://localhost:8000'`, browser requests bypass the Vite proxy and hit FastAPI directly. This works because [`../TodoApp/main.py`](../TodoApp/main.py) enables CORS with `allow_credentials=True` for `http://localhost:5173` (and `127.0.0.1` / `localhost` on any port).
+  - However, because `API_BASE_URL` in `src/services/api.js` is explicitly `'http://localhost:8000'`, browser requests bypass the Vite proxy and hit FastAPI directly. This works because [`../backend/main.py`](../backend/main.py) enables CORS with `allow_credentials=True` for `http://localhost:5173` (and `127.0.0.1` / `localhost` on any port).
 
 ---
 
