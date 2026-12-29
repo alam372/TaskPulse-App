@@ -5,7 +5,7 @@ from typing import Annotated
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from models import Users
 from passlib.context import CryptContext
 from database import SessionLocal
@@ -106,6 +106,17 @@ class Token(BaseModel):
     access_token: str
     type: str
 
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    username: str
+    first_name: str
+    last_name: str
+    is_active: bool
+    role: str
+
 @router.post('/', status_code=status.HTTP_201_CREATED)
 def create_user(db: db_dependency, create_user_request: UserRequest):
     create_user_mode = Users(
@@ -150,6 +161,19 @@ def login_for_access_token(response: Response, form_data: Annotated[OAuth2Passwo
         'access_token': token,
         'type': 'bearer'
     }
+
+@router.get("/me", response_model=UserResponse, status_code=status.HTTP_200_OK)
+def get_me(
+    current_user: Annotated[dict, Depends(get_current_user)],
+    db: db_dependency,
+):
+    user = db.query(Users).filter(Users.id == current_user.get("id")).first()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
+    return user
 
 @router.post('/logout')
 def logout(response: Response):

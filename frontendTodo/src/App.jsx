@@ -1,13 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
+import { ArrowLeft, Edit2, FolderKanban } from 'lucide-react';
 import Navbar from './components/Navbar.jsx';
 import AuthModal from './components/AuthModal.jsx';
+import WorkList from './components/WorkList.jsx';
+import WorkModal from './components/WorkModal.jsx';
 import TodoStats from './components/TodoStats.jsx';
 import TodoList from './components/TodoList.jsx';
 import TodoModal from './components/TodoModal.jsx';
-import { authAPI, todosAPI, logout } from './services/api.js';
+import AiTaskModal from './components/AiTaskModal.jsx';
+import { authAPI, worksAPI, todosAPI, logout } from './services/api.js';
 
-// Reusable Protected Route Wrapper for authenticated routes
 function ProtectedRoute({ user, children }) {
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -15,7 +25,6 @@ function ProtectedRoute({ user, children }) {
   return children;
 }
 
-// Reusable Public Route Wrapper to prevent authenticated users from reaching login
 function PublicRoute({ user, children }) {
   if (user) {
     return <Navigate to="/dashboard" replace />;
@@ -23,24 +32,130 @@ function PublicRoute({ user, children }) {
   return children;
 }
 
-function Dashboard({ user, onLogout }) {
-  const [todos, setTodos] = useState([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [todoToEdit, setTodoToEdit] = useState(null);
+function WorksDashboard({ user, onLogout }) {
+  const [works, setWorks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isWorkModalOpen, setIsWorkModalOpen] = useState(false);
+  const [workToEdit, setWorkToEdit] = useState(null);
+  const navigate = useNavigate();
 
-  const fetchTodos = async () => {
+  const fetchWorks = useCallback(async () => {
+    setLoading(true);
     try {
-      const todoList = await todosAPI.getTodos();
-      setTodos(todoList || []);
+      const list = await worksAPI.getWorks();
+      setWorks(list || []);
     } catch (err) {
-      console.error('Failed to load todos:', err);
-      setTodos([]);
+      console.error('Failed to load works:', err);
+      setWorks([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchWorks();
+  }, [fetchWorks]);
+
+  const handleSaveWork = async (workData) => {
+    if (workToEdit) {
+      await worksAPI.updateWork(workToEdit.id, workData);
+    } else {
+      await worksAPI.createWork(workData);
+    }
+    await fetchWorks();
+  };
+
+  const handleDeleteWork = async (work) => {
+    const confirmed = window.confirm(
+      `Delete "${work.title}" and all of its tasks? This action cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    try {
+      await worksAPI.deleteWork(work.id);
+      setWorks((prev) => prev.filter((item) => item.id !== work.id));
+    } catch (err) {
+      alert(`Error deleting work: ${err.message}`);
     }
   };
 
+  return (
+    <div className="app-layout">
+      <Navbar user={user} onLogout={onLogout} />
+
+      <main className="dashboard-container">
+        {loading ? (
+          <div className="glass-panel empty-state">
+            <p>Loading your works...</p>
+          </div>
+        ) : (
+          <WorkList
+            works={works}
+            onOpenWork={(id) => navigate(`/works/${id}`)}
+            onEdit={(work) => {
+              setWorkToEdit(work);
+              setIsWorkModalOpen(true);
+            }}
+            onDelete={handleDeleteWork}
+            onOpenCreateModal={() => {
+              setWorkToEdit(null);
+              setIsWorkModalOpen(true);
+            }}
+          />
+        )}
+      </main>
+
+      <WorkModal
+        isOpen={isWorkModalOpen}
+        onClose={() => setIsWorkModalOpen(false)}
+        onSave={handleSaveWork}
+        workToEdit={workToEdit}
+      />
+    </div>
+  );
+}
+
+function WorkDetail({ user, onLogout }) {
+  const { workId } = useParams();
+  const navigate = useNavigate();
+
+  const [work, setWork] = useState(null);
+  const [todos, setTodos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [isTodoModalOpen, setIsTodoModalOpen] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [isWorkModalOpen, setIsWorkModalOpen] = useState(false);
+  const [todoToEdit, setTodoToEdit] = useState(null);
+
+  const fetchWorkAndTasks = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [workData, taskList] = await Promise.all([
+        worksAPI.getWork(workId),
+        worksAPI.getTasks(workId),
+      ]);
+      setWork(workData);
+      setTodos(taskList || []);
+    } catch (err) {
+      setError(err.message || 'Could not load this work.');
+      setWork(null);
+      setTodos([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [workId]);
+
   useEffect(() => {
-    fetchTodos();
-  }, []);
+    fetchWorkAndTasks();
+  }, [fetchWorkAndTasks]);
+
+  const refreshTasks = async () => {
+    const taskList = await worksAPI.getTasks(workId);
+    setTodos(taskList || []);
+  };
 
   const handleToggleComplete = async (todo) => {
     try {
@@ -49,7 +164,9 @@ function Dashboard({ user, onLogout }) {
         complete: !todo.complete,
       });
       setTodos((prev) =>
-        prev.map((item) => (item.id === todo.id ? { ...item, complete: !todo.complete } : item))
+        prev.map((item) =>
+          item.id === todo.id ? { ...item, complete: !todo.complete } : item
+        )
       );
     } catch (err) {
       alert(`Error updating task: ${err.message}`);
@@ -60,9 +177,14 @@ function Dashboard({ user, onLogout }) {
     if (todoToEdit) {
       await todosAPI.updateTodo(todoToEdit.id, todoData);
     } else {
-      await todosAPI.createTodo(todoData);
+      await worksAPI.createTask(workId, todoData);
     }
-    await fetchTodos();
+    await refreshTasks();
+  };
+
+  const handleAddBulkTodos = async (selectedTasks) => {
+    await worksAPI.createTasksBulk(workId, selectedTasks);
+    await refreshTasks();
   };
 
   const handleDeleteTodo = async (id) => {
@@ -75,27 +197,109 @@ function Dashboard({ user, onLogout }) {
     }
   };
 
+  const handleSaveWork = async (workData) => {
+    const updated = await worksAPI.updateWork(workId, workData);
+    setWork(updated);
+  };
+
   return (
     <div className="app-layout">
       <Navbar user={user} onLogout={onLogout} />
 
       <main className="dashboard-container">
-        <TodoStats todos={todos} />
+        <button
+          type="button"
+          className="btn btn-secondary back-link-btn"
+          onClick={() => navigate('/dashboard')}
+        >
+          <ArrowLeft size={16} />
+          <span>Back to Works</span>
+        </button>
 
-        <TodoList
-          todos={todos}
-          onToggleComplete={handleToggleComplete}
-          onEdit={(todo) => { setTodoToEdit(todo); setIsModalOpen(true); }}
-          onDelete={handleDeleteTodo}
-          onOpenCreateModal={() => { setTodoToEdit(null); setIsModalOpen(true); }}
-        />
+        {loading ? (
+          <div className="glass-panel empty-state">
+            <p>Loading work tasks...</p>
+          </div>
+        ) : error || !work ? (
+          <div className="glass-panel empty-state">
+            <div className="empty-icon">
+              <FolderKanban size={48} />
+            </div>
+            <h3 style={{ fontSize: '1.2rem', color: '#f8fafc', marginBottom: '0.5rem' }}>
+              Work not found
+            </h3>
+            <p style={{ fontSize: '0.9rem', marginBottom: '1.25rem' }}>
+              {error || 'This work may have been deleted or you do not have access to it.'}
+            </p>
+            <button onClick={() => navigate('/dashboard')} className="btn btn-primary">
+              Return to Works
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="glass-panel work-detail-header">
+              <div>
+                <div className="work-card-title-row">
+                  <div className="work-icon-badge">
+                    <FolderKanban size={20} />
+                  </div>
+                  <h1 className="page-title">{work.title}</h1>
+                </div>
+                {work.description && (
+                  <p className="work-detail-desc">{work.description}</p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setIsWorkModalOpen(true)}
+              >
+                <Edit2 size={16} />
+                <span>Edit Work</span>
+              </button>
+            </div>
+
+            <TodoStats todos={todos} />
+
+            <TodoList
+              todos={todos}
+              onToggleComplete={handleToggleComplete}
+              onEdit={(todo) => {
+                setTodoToEdit(todo);
+                setIsTodoModalOpen(true);
+              }}
+              onDelete={handleDeleteTodo}
+              onOpenCreateModal={() => {
+                setTodoToEdit(null);
+                setIsTodoModalOpen(true);
+              }}
+              onOpenAiModal={() => setIsAiModalOpen(true)}
+            />
+          </>
+        )}
       </main>
 
+      <WorkModal
+        isOpen={isWorkModalOpen}
+        onClose={() => setIsWorkModalOpen(false)}
+        onSave={handleSaveWork}
+        workToEdit={work}
+      />
+
       <TodoModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={isTodoModalOpen}
+        onClose={() => setIsTodoModalOpen(false)}
         onSave={handleSaveTodo}
         todoToEdit={todoToEdit}
+      />
+
+      <AiTaskModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        onAddTasks={handleAddBulkTodos}
+        workId={workId}
+        workTitle={work?.title}
       />
     </div>
   );
@@ -109,8 +313,8 @@ function AppRoutes() {
   const checkSession = async () => {
     setLoading(true);
     try {
-      await todosAPI.getTodos();
-      setUser({ username: 'User' });
+      const userData = await authAPI.me();
+      setUser(userData);
     } catch (err) {
       setUser(null);
     } finally {
@@ -129,8 +333,13 @@ function AppRoutes() {
     return () => window.removeEventListener('auth-unauthorized', handleUnauthorized);
   }, []);
 
-  const handleAuthSuccess = (userData) => {
-    setUser(userData || { username: 'User' });
+  const handleAuthSuccess = async (userData) => {
+    try {
+      const profile = await authAPI.me();
+      setUser(profile);
+    } catch (err) {
+      setUser(userData || null);
+    }
     navigate('/dashboard');
   };
 
@@ -158,7 +367,6 @@ function AppRoutes() {
 
   return (
     <Routes>
-      {/* Public Routes (Accessible only when logged out) */}
       <Route
         path="/login"
         element={
@@ -168,18 +376,25 @@ function AppRoutes() {
         }
       />
 
-      {/* Protected Routes (Accessible only when logged in) */}
       <Route
         path="/dashboard"
         element={
           <ProtectedRoute user={user}>
-            <Dashboard user={user} onLogout={handleLogout} />
+            <WorksDashboard user={user} onLogout={handleLogout} />
           </ProtectedRoute>
         }
       />
 
-      {/* Catch-all fallback */}
-      <Route path="*" element={<Navigate to={user ? "/dashboard" : "/login"} replace />} />
+      <Route
+        path="/works/:workId"
+        element={
+          <ProtectedRoute user={user}>
+            <WorkDetail user={user} onLogout={handleLogout} />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );
 }

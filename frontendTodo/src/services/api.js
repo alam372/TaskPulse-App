@@ -72,12 +72,8 @@ export const authAPI = {
     return await handleResponse(response);
   },
 
-  logout,
-};
-
-export const todosAPI = {
-  getTodos: async () => {
-    const response = await fetch(`${API_BASE_URL}/todos/`, {
+  me: async () => {
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
       method: 'GET',
       credentials: 'include',
       headers: getHeaders(),
@@ -85,8 +81,74 @@ export const todosAPI = {
     return await handleResponse(response);
   },
 
-  createTodo: async (todoData) => {
-    const response = await fetch(`${API_BASE_URL}/todos/create-todo`, {
+  logout,
+};
+
+export const worksAPI = {
+  getWorks: async () => {
+    const response = await fetch(`${API_BASE_URL}/works/`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return await handleResponse(response);
+  },
+
+  getWork: async (workId) => {
+    const response = await fetch(`${API_BASE_URL}/works/${workId}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return await handleResponse(response);
+  },
+
+  createWork: async (workData) => {
+    const response = await fetch(`${API_BASE_URL}/works/`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        title: workData.title,
+        description: workData.description || null,
+      }),
+    });
+    return await handleResponse(response);
+  },
+
+  updateWork: async (workId, workData) => {
+    const response = await fetch(`${API_BASE_URL}/works/${workId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        title: workData.title,
+        description: workData.description ?? null,
+      }),
+    });
+    return await handleResponse(response);
+  },
+
+  deleteWork: async (workId) => {
+    const response = await fetch(`${API_BASE_URL}/works/${workId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return await handleResponse(response);
+  },
+
+  getTasks: async (workId) => {
+    const response = await fetch(`${API_BASE_URL}/works/${workId}/tasks`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
+    });
+    return await handleResponse(response);
+  },
+
+  createTask: async (workId, todoData) => {
+    const response = await fetch(`${API_BASE_URL}/works/${workId}/tasks`, {
       method: 'POST',
       credentials: 'include',
       headers: getHeaders(),
@@ -96,6 +158,45 @@ export const todosAPI = {
         priority: parseInt(todoData.priority),
         complete: todoData.complete || false,
       }),
+    });
+    return await handleResponse(response);
+  },
+
+  createTasksBulk: async (workId, todos) => {
+    const response = await fetch(`${API_BASE_URL}/works/${workId}/tasks/bulk`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        todos: todos.map((todo) => ({
+          title: todo.title,
+          description: todo.description,
+          priority: parseInt(todo.priority),
+          complete: Boolean(todo.complete),
+        })),
+      }),
+    });
+    return await handleResponse(response);
+  },
+
+  generateTasks: async (workId, description) => {
+    const response = await fetch(`${API_BASE_URL}/works/${workId}/generate-tasks`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getHeaders(),
+      body: JSON.stringify({ description }),
+    });
+    return await handleResponse(response);
+  },
+};
+
+export const todosAPI = {
+  getTodos: async (workId) => {
+    const query = workId ? `?work_id=${encodeURIComponent(workId)}` : '';
+    const response = await fetch(`${API_BASE_URL}/todos/${query}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: getHeaders(),
     });
     return await handleResponse(response);
   },

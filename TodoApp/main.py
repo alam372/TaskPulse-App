@@ -7,6 +7,7 @@ import models
 from database import engine
 from routes import auth
 from routes import todos
+from routes import works
 
 app = FastAPI()
 
@@ -29,5 +30,6 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(works.router)
 app.include_router(todos.router)
 models.Base.metadata.create_all(bind=engine)

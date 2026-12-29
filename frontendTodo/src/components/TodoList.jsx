@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { Search, Plus, Edit2, Trash2, ClipboardList } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, ClipboardList, Sparkles } from 'lucide-react';
 
-export default function TodoList({ todos, onToggleComplete, onEdit, onDelete, onOpenCreateModal }) {
+export default function TodoList({
+  todos,
+  onToggleComplete,
+  onEdit,
+  onDelete,
+  onOpenCreateModal,
+  onOpenAiModal,
+}) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all'); // 'all', 'pending', 'completed'
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -82,6 +89,11 @@ export default function TodoList({ todos, onToggleComplete, onEdit, onDelete, on
               Completed
             </button>
           </div>
+
+          <button onClick={onOpenAiModal} className="btn btn-ai">
+            <Sparkles size={18} />
+            <span>AI Generate</span>
+          </button>
 
           <button onClick={onOpenCreateModal} className="btn btn-primary">
             <Plus size={18} />
